@@ -109,6 +109,8 @@ object Parsers {
     /** Endpoints por fuente (`{source, rates, updated_at}` sin `ok`): devuelve el objeto `rates`. */
     fun ratesObject(text: String): JsonObject? = root(text)?.get("rates") as? JsonObject
 
+    fun data(text: String): JsonObject? = root(text)?.get("data") as? JsonObject
+
     /** `/year/state` -> exige ok == true. Solo se usan progress.* y quote.quote. */
     fun year(text: String): YearApi? {
         val r = root(text) ?: return null

@@ -26,9 +26,10 @@ class RefreshWorker(context: Context, params: WorkerParameters) : CoroutineWorke
     override suspend fun doWork(): Result {
         return try {
             val container = applicationContext.container
-            val result = container.repository.refreshAll()
-            // El fondo de grafico de los widgets sale del resumen de 30 dias guardado; se refresca aqui (los widgets no usan la red).
+            // El fondo de grafico de los widgets sale del resumen de 30 dias guardado; va antes de las tasas para que
+            // la relectura que dispara el cache ya lo vea (los widgets no usan la red).
             container.historyRepository.summary()
+            val result = container.repository.refreshAll()
             if (result.allOk) {
                 DiagnosticLog.i("Worker", "refresco en segundo plano correcto")
             } else {

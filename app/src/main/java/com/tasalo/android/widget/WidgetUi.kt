@@ -57,6 +57,8 @@ import com.tasalo.android.domain.ThemeMode
 import com.tasalo.android.util.Format
 import com.tasalo.android.work.RefreshScheduler
 import java.time.Instant
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
 
 /** Claves del estado por `appWidgetId` (PreferencesGlanceStateDefinition). */
 object WidgetKeys {
@@ -152,6 +154,12 @@ data class WidgetData(
     val history: Map<String, List<PricePoint>> = emptyMap(),
 ) {
     companion object {
+        /** Vuelve a leer cada vez que cambia el cache o los ajustes. */
+        fun updates(context: Context): Flow<WidgetData?> {
+            val c = context.container
+            return combine(c.repository.raw, c.settingsStore.settings) { _, _ -> loadOrNull(context) }
+        }
+
         suspend fun load(context: Context): WidgetData {
             val c = context.container
             val now = Instant.now()
