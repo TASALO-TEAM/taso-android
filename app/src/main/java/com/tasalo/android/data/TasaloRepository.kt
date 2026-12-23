@@ -58,14 +58,31 @@ class TasaloRepository(
     }
 
     private suspend fun refreshRates(api: TasaloApi): Boolean {
-        val text = fetch { api.latest().string() }
-        if (text != null && Parsers.latest(text) != null) {
-            cache.saveLatest(text, now())
-            return true
-        }
-        val combined = fallbackLatest(api) ?: return false
-        cache.saveLatest(combined, now())
+        val text = fetch { api.latest().string() }?.takeIf { Parsers.latest(it) != null }
+            ?: fallbackLatest(api) ?: return false
+        saveKeepingMissing(text)
         return true
+    }
+
+    /**
+     * Una fuente que llega vacía o falta conserva lo guardado, y entonces la hora no avanza (no hacer pasar lo viejo por nuevo).
+     * shortcut: una fuente retirada para siempre quedaría guardada y la hora congelada; al retirarla, quitarla de `Source`.
+     */
+    private suspend fun saveKeepingMissing(text: String) {
+        val stored = cache.current()
+        val old = stored.latestJson?.let(Parsers::latest)
+        val new = Parsers.latest(text).orEmpty()
+        val missing = Source.entries.filter { new[it].isNullOrEmpty() && !old?.get(it).isNullOrEmpty() }
+        if (missing.isEmpty()) {
+            cache.saveLatest(text, now())
+            return
+        }
+        val oldData = Parsers.data(stored.latestJson!!)!!
+        val merged = buildJsonObject {
+            put("ok", true)
+            put("data", JsonObject(Parsers.data(text)!! + missing.associate { it.id to oldData.getValue(it.id) }))
+        }
+        cache.saveLatest(merged.toString(), stored.latestAt ?: now())
     }
 
     /** Si /latest falla, pide las fuentes por separado y combina las que respondan. */

@@ -112,7 +112,11 @@ class MainActivity : ComponentActivity() {
 
     /** Tap en un widget: abre la pestaña Tasas en la fuente que mostraba (plan §5). */
     private fun handleIntent(intent: Intent?) {
-        Source.fromId(intent?.getStringExtra(EXTRA_SOURCE))?.let(viewModel::selectSource)
+        // El extra se quita al leerlo: al rotar no debe pisar la fuente que la persona eligio despues.
+        Source.fromId(intent?.getStringExtra(EXTRA_SOURCE))?.let {
+            viewModel.selectSource(it)
+            intent?.removeExtra(EXTRA_SOURCE)
+        }
         // Tap en la notificacion de una alerta. El extra se quita al leerlo para no reabrir al rotar.
         if (intent?.getBooleanExtra(EXTRA_OPEN_ALERTS, false) == true) {
             viewModel.requestOpenAlerts()

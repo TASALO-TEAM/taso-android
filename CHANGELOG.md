@@ -3,6 +3,13 @@
 Cada versión nueva se publica al subir a `main` un `VERSION_NAME` (en `gradle.properties`) sin Release.
 El texto de la sección `## <versión>` es el que ven los usuarios en el aviso de actualización.
 
+## 0.25.2
+
+### Correcciones
+- Si una fuente de tasas no responde, la app conserva las que ya tenía en lugar de borrarlas. La hora de actualización no avanza hasta que vuelvan a llegar todas.
+- Los widgets reflejan antes los cambios de datos y de Ajustes.
+- Al girar el teléfono, la app ya no vuelve a la fuente del widget si habías elegido otra.
+
 ## 0.25.1
 
 ### Privacidad al día

@@ -2,6 +2,7 @@ package com.tasalo.android.widget
 
 import android.content.Context
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.ui.unit.dp
 import androidx.datastore.preferences.core.Preferences
 import androidx.glance.GlanceId
@@ -29,8 +30,11 @@ import com.tasalo.android.work.RefreshScheduler
 class MiniTasasWidget : SafeGlanceWidget() {
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
-        val data = WidgetData.loadOrNull(context)
+        val initial = WidgetData.loadOrNull(context)
+        val updates = WidgetData.updates(context)
         provideContent {
+            // update() no relanza provideGlance con la sesion viva: los datos se observan aqui.
+            val data = updates.collectAsState(initial).value
             val prefs = currentState<Preferences>()
             WidgetRoot(data?.settings?.theme ?: ThemeMode.AUTO) {
                 if (data == null) {

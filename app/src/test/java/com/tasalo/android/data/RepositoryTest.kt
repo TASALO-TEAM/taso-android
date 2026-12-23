@@ -62,7 +62,7 @@ class RepositoryTest {
         scope.cancel()
     }
 
-    private fun repo(client: OkHttpClient = OkHttpClient()): TasaloRepository {
+    private fun repo(client: OkHttpClient = OkHttpClient(), at: String = "2026-09-29T20:00:00Z"): TasaloRepository {
         val api = Retrofit.Builder()
             .baseUrl(server.url("/"))
             .client(client)
@@ -72,7 +72,7 @@ class RepositoryTest {
             cache = cache,
             apiFor = { api },
             baseUrl = { server.url("/").toString() },
-            now = { Instant.parse("2026-09-29T20:00:00Z") },
+            now = { Instant.parse(at) },
             zone = { ZoneOffset.UTC },
             retryDelayMs = 0,
         )
@@ -118,6 +118,20 @@ class RepositoryTest {
         val rates = repo().snapshot().rates!!
         assertEquals(6, rates.bySource.getValue(Source.ELTOQUE).size)
         assertTrue(rates.bySource.getValue(Source.BCC).isEmpty())
+    }
+
+    @Test
+    fun a_partial_answer_keeps_the_saved_sources_and_their_time() = runBlocking {
+        route { if (it == "/api/v1/tasas/latest") ok(fixture("latest.json")) else code(404) }
+        repo().refreshAll()
+        val before = repo().snapshot().rates!!
+        assertTrue(before.bySource.getValue(Source.BCC).isNotEmpty())
+
+        route { if (it == "/api/v1/tasas/eltoque") ok(fixture("eltoque.json")) else code(404) }
+        assertTrue(repo(at = "2026-09-29T21:00:00Z").refreshAll().rates)
+        val after = repo().snapshot().rates!!
+        assertEquals(before.bySource.getValue(Source.BCC), after.bySource.getValue(Source.BCC))
+        assertEquals(before.fetchedAt, after.fetchedAt)
     }
 
     @Test

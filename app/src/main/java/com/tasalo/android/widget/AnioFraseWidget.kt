@@ -2,6 +2,7 @@ package com.tasalo.android.widget
 
 import android.content.Context
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.ui.unit.dp
 import androidx.glance.GlanceId
 import androidx.glance.GlanceModifier
@@ -25,8 +26,11 @@ import com.tasalo.android.work.RefreshScheduler
 class AnioFraseWidget : SafeGlanceWidget() {
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
-        val data = WidgetData.loadOrNull(context)
+        val initial = WidgetData.loadOrNull(context)
+        val updates = WidgetData.updates(context)
         provideContent {
+            // update() no relanza provideGlance con la sesion viva: los datos se observan aqui.
+            val data = updates.collectAsState(initial).value
             WidgetRoot(data?.settings?.theme ?: ThemeMode.AUTO) {
                 if (data == null) {
                     WidgetFrame(openApp(context, null)) { EmptyWidget() }
